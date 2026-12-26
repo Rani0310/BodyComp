@@ -36,7 +36,8 @@ open while you use the app; close it (Ctrl+C) when you're done.
 - **Import a CSV** — use _Download CSV template_ to get the expected column
   layout, fill it in (or export from whatever app you're currently using),
   then _Upload CSV_. Rows are matched by date, so importing the same file
-  twice just updates existing entries instead of duplicating them.
+  twice just updates existing entries instead of duplicating them. Metrics
+  whose columns aren't in the file are left as they were.
 - **Export** — _Export all data as CSV_ downloads everything currently in
   the database, e.g. for a backup.
 

@@ -103,7 +103,8 @@ function updateEntries(change) {
   }
 }
 
-// Inserts a new entry, or replaces the values of the entry with the same date.
+// Inserts a new entry, or updates the entry with the same date. Metrics that
+// aren't in values are left alone on an existing entry and blank on a new one.
 function upsert(list, date, values) {
   const existing = list.find((e) => e.date === date);
   if (existing) {
@@ -111,7 +112,8 @@ function upsert(list, date, values) {
     return false;
   }
   const id = list.reduce((max, e) => Math.max(max, e.id), 0) + 1;
-  list.push({ id, date, ...values });
+  const blank = Object.fromEntries(COLUMNS.map((col) => [col, null]));
+  list.push({ id, date, ...blank, ...values });
   return true;
 }
 
@@ -236,6 +238,9 @@ function importCsv(text) {
     return { error: "The CSV must include a 'date' column (YYYY-MM-DD)." };
   }
 
+  const imported = Object.values(columnMap);
+  const fileColumns = COLUMNS.filter((col) => imported.includes(col));
+
   const result = { inserted: 0, updated: 0, skipped: [] };
   const saved = updateEntries((list) => {
     parsed.data.forEach((rawRow, index) => {
@@ -254,7 +259,7 @@ function importCsv(text) {
       }
 
       const values = {};
-      COLUMNS.forEach((col) => {
+      fileColumns.forEach((col) => {
         values[col] = toNumber(row[col]);
       });
       if (upsert(list, date, values)) result.inserted += 1;

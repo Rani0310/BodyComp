@@ -88,14 +88,16 @@ HEADER_ALIASES = {
 
 NUMERIC_COLUMNS = [c for c in COLUMNS if c != "date"]
 
-UPSERT_SQL = """
-    INSERT INTO entries ({columns}) VALUES ({params})
-    ON CONFLICT(date) DO UPDATE SET {updates}
-""".format(
-    columns=", ".join(COLUMNS),
-    params=", ".join(f":{c}" for c in COLUMNS),
-    updates=", ".join(f"{c}=excluded.{c}" for c in NUMERIC_COLUMNS),
-)
+
+def upsert_sql(columns):
+    """SQL that adds an entry, or updates only these columns if the date exists."""
+    names = ["date"] + columns
+    updates = ", ".join(f"{c}=excluded.{c}" for c in columns)
+    return "INSERT INTO entries ({}) VALUES ({}) ON CONFLICT(date) DO {}".format(
+        ", ".join(names),
+        ", ".join(f":{c}" for c in names),
+        f"UPDATE SET {updates}" if updates else "NOTHING",
+    )
 
 
 def get_db():
@@ -207,7 +209,7 @@ def upsert_entry():
 
     db = get_db()
     db.execute(
-        UPSERT_SQL,
+        upsert_sql(NUMERIC_COLUMNS),
         {"date": date, **values},
     )
     db.commit()
@@ -247,6 +249,10 @@ def import_csv():
     if "date" not in column_map.values():
         return jsonify({"error": "The CSV must include a 'date' column (YYYY-MM-DD)."}), 400
 
+    # Metrics that aren't in the file are left alone on dates that already exist.
+    file_columns = [c for c in NUMERIC_COLUMNS if c in column_map.values()]
+    import_sql = upsert_sql(file_columns)
+
     db = get_db()
     inserted = 0
     updated = 0
@@ -264,11 +270,11 @@ def import_csv():
             skipped.append({"line": line_number, "reason": "missing or unrecognized date"})
             continue
 
-        values = {col: to_number(row.get(col)) for col in NUMERIC_COLUMNS}
+        values = {col: to_number(row.get(col)) for col in file_columns}
 
         existing = db.execute("SELECT id FROM entries WHERE date = ?", (date,)).fetchone()
         db.execute(
-            UPSERT_SQL,
+            import_sql,
             {"date": date, **values},
         )
         if existing:

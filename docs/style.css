@@ -120,6 +120,11 @@ body {
   padding: 20px;
 }
 
+/* Lets charts shrink to fit their column instead of widening the page. */
+.chart-card {
+  min-width: 0;
+}
+
 .card h2 {
   margin: 0 0 14px;
   font-size: 1.05rem;
