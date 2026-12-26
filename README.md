@@ -1,29 +1,19 @@
 # BodyComp Tracker
 
-A simple, local web app for tracking weekly body composition and health metrics:
+A simple web app for tracking weekly body composition and health metrics:
 weight, sleep (duration, score, deep sleep, time in bed, efficiency, HRV,
 resting heart rate), macros, calories vs. goal, and steps.
 
-Everything is stored in a local SQLite database file (`bodycomp.db`) on your own
-computer — no login, no account, no cloud service.
-
-## First-time setup
-
-Open Terminal in this folder and run:
-
-```
-python3 -m venv venv
-./venv/bin/pip install -r requirements.txt
-```
+It runs entirely in your browser and is hosted on GitHub Pages. There's no
+login, no account and no server: your entries are saved in your own browser.
 
 ## Running it
 
-```
-./venv/bin/python app.py
-```
+Open the GitHub Pages site. There's nothing to install.
 
-Then open **http://127.0.0.1:5050** in your browser. Leave the Terminal window
-open while you use the app; close it (Ctrl+C) when you're done.
+To try changes on your computer first, open `docs/index.html` in a browser.
+Entries you add there are separate from the ones on the live site. You need an
+internet connection, because the chart and CSV libraries load from a CDN.
 
 ## Using it
 
@@ -38,11 +28,22 @@ open while you use the app; close it (Ctrl+C) when you're done.
   then _Upload CSV_. Rows are matched by date, so importing the same file
   twice just updates existing entries instead of duplicating them. Metrics
   whose columns aren't in the file are left as they were.
-- **Export** — _Export all data as CSV_ downloads everything currently in
-  the database, e.g. for a backup.
+- **Export** — _Export all data as CSV_ downloads all the entries saved in
+  this browser, e.g. for a backup.
 
 ## Your data
 
-All data lives in `bodycomp.db` in this folder. It's excluded from git via
-`.gitignore`, so it stays local to your machine. Back it up by copying that
-file, or by using _Export all data as CSV_.
+Entries are saved in your browser's local storage on your device. They are never
+uploaded, so nobody else who uses the site can see them. This also means:
+
+- **Entries don't sync.** Each browser and device has its own. To move them,
+  export a CSV from one and import it into the other.
+- **Entries can be lost.** Clearing the browser's site data deletes them, private
+  windows don't keep them, and some browsers remove them if you don't visit for
+  a while. Export a CSV regularly as a backup.
+
+## Publishing changes
+
+The site is the `docs/` folder: `index.html`, `style.css` and `app.js`. There's
+no build step. With GitHub Pages set to publish from `main` and `/docs`, pushing
+to `main` updates the live site, usually within a few minutes.
