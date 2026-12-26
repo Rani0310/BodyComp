@@ -1,7 +1,8 @@
 # BodyComp Tracker
 
 A simple, local web app for tracking weekly body composition and health metrics:
-weight, sleep (duration, score, deep sleep), macros, calories vs. goal, and steps.
+weight, sleep (duration, score, deep sleep, time in bed, efficiency, HRV,
+resting heart rate), macros, calories vs. goal, and steps.
 
 Everything is stored in a local SQLite database file (`bodycomp.db`) on your own
 computer — no login, no account, no cloud service.
@@ -28,7 +29,8 @@ open while you use the app; close it (Ctrl+C) when you're done.
 
 - **Log an entry** — fill in whatever metrics you have for a date and click
   _Save entry_. Leave anything blank you don't have; it just won't show up
-  on that day's charts.
+  on that day's charts. If you leave sleep efficiency blank, it's worked out
+  from sleep and time in bed.
 - **Editing** — click _Edit_ on a row in the History table to load it back
   into the form, change values, and save again.
 - **Import a CSV** — use _Download CSV template_ to get the expected column

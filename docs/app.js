@@ -3,6 +3,10 @@ const COLUMNS = [
   "sleep_hours",
   "sleep_score",
   "deep_sleep_minutes",
+  "time_in_bed_hours",
+  "sleep_efficiency",
+  "hrv_ms",
+  "resting_hr",
   "protein_g",
   "fat_g",
   "carbs_g",
@@ -26,6 +30,22 @@ const HEADER_ALIASES = {
   deep_sleep: "deep_sleep_minutes",
   deep_sleep_minutes: "deep_sleep_minutes",
   deep_sleep_min: "deep_sleep_minutes",
+  time_in_bed: "time_in_bed_hours",
+  time_in_bed_hours: "time_in_bed_hours",
+  time_in_bed_hrs: "time_in_bed_hours",
+  sleep_efficiency: "sleep_efficiency",
+  "sleep_efficiency_%": "sleep_efficiency",
+  sleep_eff: "sleep_efficiency",
+  hrv: "hrv_ms",
+  hrv_ms: "hrv_ms",
+  hvr: "hrv_ms",
+  heart_rate_variability: "hrv_ms",
+  heart_rate_variability_ms: "hrv_ms",
+  resting_hr: "resting_hr",
+  resting_hr_bpm: "resting_hr",
+  resting_heart_rate: "resting_hr",
+  resting_heart_rate_bpm: "resting_hr",
+  rhr: "resting_hr",
   protein: "protein_g",
   protein_g: "protein_g",
   fat: "fat_g",
@@ -174,7 +194,10 @@ function downloadTemplate(evt) {
   evt.preventDefault();
   downloadCsv("bodycomp_template.csv", [
     CSV_COLUMNS,
-    ["2026-01-05", 189.4, 7.5, 82, 95, 165, 70, 210, 2200, 2100, 8500],
+    [
+      "2026-01-05", 189.4, 7.5, 82, 95, 8.2, 91.5, 55, 58, 165, 70, 210, 2200,
+      2100, 8500,
+    ],
   ]);
 }
 
@@ -282,6 +305,17 @@ function fieldSeries(field) {
 function average(values) {
   if (!values.length) return null;
   return values.reduce((a, b) => a + b, 0) / values.length;
+}
+
+// Uses the logged sleep efficiency, or works it out from sleep and time in bed.
+function sleepEfficiency(e) {
+  if (e.sleep_efficiency !== null && e.sleep_efficiency !== undefined) {
+    return e.sleep_efficiency;
+  }
+  if (!e.sleep_hours || !e.time_in_bed_hours) return null;
+  // Sleeping longer than the time in bed means one of the values is wrong.
+  if (e.sleep_hours > e.time_in_bed_hours) return null;
+  return (e.sleep_hours / e.time_in_bed_hours) * 100;
 }
 
 /* ---------------- Stat tiles ---------------- */
@@ -528,9 +562,21 @@ function renderCharts() {
           entries.map((e) => e.sleep_hours),
           p.series1,
         ),
+        lineDataset(
+          "Time in bed",
+          entries.map((e) => e.time_in_bed_hours),
+          p.muted,
+          true,
+        ),
       ],
     },
-    options: baseOptions(p),
+    options: {
+      ...baseOptions(p),
+      plugins: {
+        ...baseOptions(p).plugins,
+        legend: { display: true, labels: { color: p.text, boxWidth: 12 } },
+      },
+    },
   });
 
   destroyChart("sleepScore");
@@ -564,6 +610,54 @@ function renderCharts() {
     },
     options: baseOptions(p),
   });
+
+  destroyChart("sleepEfficiency");
+  charts.sleepEfficiency = new Chart($("chart-sleep-efficiency"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        lineDataset(
+          "Sleep efficiency",
+          entries.map(sleepEfficiency),
+          p.series1,
+        ),
+      ],
+    },
+    options: baseOptions(p),
+  });
+
+  destroyChart("hrv");
+  charts.hrv = new Chart($("chart-hrv"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        lineDataset(
+          "HRV",
+          entries.map((e) => e.hrv_ms),
+          p.series3,
+        ),
+      ],
+    },
+    options: baseOptions(p),
+  });
+
+  destroyChart("restingHr");
+  charts.restingHr = new Chart($("chart-resting-hr"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        lineDataset(
+          "Resting HR",
+          entries.map((e) => e.resting_hr),
+          p.series2,
+        ),
+      ],
+    },
+    options: baseOptions(p),
+  });
 }
 
 /* ---------------- History table ---------------- */
@@ -582,6 +676,10 @@ function renderTable() {
         <td>${fmt(e.sleep_hours, 1)}</td>
         <td>${fmt(e.sleep_score, 0)}</td>
         <td>${fmt(e.deep_sleep_minutes, 0)}</td>
+        <td>${fmt(e.time_in_bed_hours, 1)}</td>
+        <td>${fmt(sleepEfficiency(e), 0)}</td>
+        <td>${fmt(e.hrv_ms, 0)}</td>
+        <td>${fmt(e.resting_hr, 0)}</td>
         <td>${fmt(e.protein_g, 0)}</td>
         <td>${fmt(e.fat_g, 0)}</td>
         <td>${fmt(e.carbs_g, 0)}</td>

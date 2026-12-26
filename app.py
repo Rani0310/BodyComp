@@ -26,6 +26,10 @@ COLUMNS = [
     "sleep_hours",
     "sleep_score",
     "deep_sleep_minutes",
+    "time_in_bed_hours",
+    "sleep_efficiency",
+    "hrv_ms",
+    "resting_hr",
     "protein_g",
     "fat_g",
     "carbs_g",
@@ -46,6 +50,22 @@ HEADER_ALIASES = {
     "deep_sleep": "deep_sleep_minutes",
     "deep_sleep_minutes": "deep_sleep_minutes",
     "deep_sleep_min": "deep_sleep_minutes",
+    "time_in_bed": "time_in_bed_hours",
+    "time_in_bed_hours": "time_in_bed_hours",
+    "time_in_bed_hrs": "time_in_bed_hours",
+    "sleep_efficiency": "sleep_efficiency",
+    "sleep_efficiency_%": "sleep_efficiency",
+    "sleep_eff": "sleep_efficiency",
+    "hrv": "hrv_ms",
+    "hrv_ms": "hrv_ms",
+    "hvr": "hrv_ms",
+    "heart_rate_variability": "hrv_ms",
+    "heart_rate_variability_ms": "hrv_ms",
+    "resting_hr": "resting_hr",
+    "resting_hr_bpm": "resting_hr",
+    "resting_heart_rate": "resting_hr",
+    "resting_heart_rate_bpm": "resting_hr",
+    "rhr": "resting_hr",
     "protein": "protein_g",
     "protein_g": "protein_g",
     "fat": "fat_g",
@@ -67,6 +87,15 @@ HEADER_ALIASES = {
 }
 
 NUMERIC_COLUMNS = [c for c in COLUMNS if c != "date"]
+
+UPSERT_SQL = """
+    INSERT INTO entries ({columns}) VALUES ({params})
+    ON CONFLICT(date) DO UPDATE SET {updates}
+""".format(
+    columns=", ".join(COLUMNS),
+    params=", ".join(f":{c}" for c in COLUMNS),
+    updates=", ".join(f"{c}=excluded.{c}" for c in NUMERIC_COLUMNS),
+)
 
 
 def get_db():
@@ -94,6 +123,10 @@ def init_db():
             sleep_hours REAL,
             sleep_score REAL,
             deep_sleep_minutes REAL,
+            time_in_bed_hours REAL,
+            sleep_efficiency REAL,
+            hrv_ms REAL,
+            resting_hr REAL,
             protein_g REAL,
             fat_g REAL,
             carbs_g REAL,
@@ -103,6 +136,11 @@ def init_db():
         )
         """
     )
+    # Databases created by an earlier version are missing the newer columns.
+    existing = {row[1] for row in conn.execute("PRAGMA table_info(entries)")}
+    for col in NUMERIC_COLUMNS:
+        if col not in existing:
+            conn.execute(f"ALTER TABLE entries ADD COLUMN {col} REAL")
     conn.commit()
     conn.close()
 
@@ -169,23 +207,7 @@ def upsert_entry():
 
     db = get_db()
     db.execute(
-        """
-        INSERT INTO entries (date, weight, sleep_hours, sleep_score, deep_sleep_minutes,
-                              protein_g, fat_g, carbs_g, calories_intake, calories_goal, steps)
-        VALUES (:date, :weight, :sleep_hours, :sleep_score, :deep_sleep_minutes,
-                :protein_g, :fat_g, :carbs_g, :calories_intake, :calories_goal, :steps)
-        ON CONFLICT(date) DO UPDATE SET
-            weight=excluded.weight,
-            sleep_hours=excluded.sleep_hours,
-            sleep_score=excluded.sleep_score,
-            deep_sleep_minutes=excluded.deep_sleep_minutes,
-            protein_g=excluded.protein_g,
-            fat_g=excluded.fat_g,
-            carbs_g=excluded.carbs_g,
-            calories_intake=excluded.calories_intake,
-            calories_goal=excluded.calories_goal,
-            steps=excluded.steps
-        """,
+        UPSERT_SQL,
         {"date": date, **values},
     )
     db.commit()
@@ -246,23 +268,7 @@ def import_csv():
 
         existing = db.execute("SELECT id FROM entries WHERE date = ?", (date,)).fetchone()
         db.execute(
-            """
-            INSERT INTO entries (date, weight, sleep_hours, sleep_score, deep_sleep_minutes,
-                                  protein_g, fat_g, carbs_g, calories_intake, calories_goal, steps)
-            VALUES (:date, :weight, :sleep_hours, :sleep_score, :deep_sleep_minutes,
-                    :protein_g, :fat_g, :carbs_g, :calories_intake, :calories_goal, :steps)
-            ON CONFLICT(date) DO UPDATE SET
-                weight=excluded.weight,
-                sleep_hours=excluded.sleep_hours,
-                sleep_score=excluded.sleep_score,
-                deep_sleep_minutes=excluded.deep_sleep_minutes,
-                protein_g=excluded.protein_g,
-                fat_g=excluded.fat_g,
-                carbs_g=excluded.carbs_g,
-                calories_intake=excluded.calories_intake,
-                calories_goal=excluded.calories_goal,
-                steps=excluded.steps
-            """,
+            UPSERT_SQL,
             {"date": date, **values},
         )
         if existing:
@@ -298,7 +304,7 @@ def download_template():
     writer = csv.writer(buffer)
     writer.writerow(COLUMNS)
     writer.writerow(
-        ["2026-01-05", 189.4, 7.5, 82, 95, 165, 70, 210, 2200, 2100, 8500]
+        ["2026-01-05", 189.4, 7.5, 82, 95, 8.2, 91.5, 55, 58, 165, 70, 210, 2200, 2100, 8500]
     )
     return Response(
         buffer.getvalue(),

@@ -57,6 +57,22 @@
             <input type="number" step="1" id="f-deep_sleep_minutes" placeholder="e.g. 95">
           </div>
           <div class="field">
+            <label for="f-time_in_bed_hours">Time in bed (hrs)</label>
+            <input type="number" step="0.1" id="f-time_in_bed_hours" placeholder="e.g. 8.2">
+          </div>
+          <div class="field">
+            <label for="f-sleep_efficiency">Sleep efficiency (%)</label>
+            <input type="number" step="0.1" id="f-sleep_efficiency" placeholder="auto if blank" title="Leave blank to calculate it from sleep and time in bed">
+          </div>
+          <div class="field">
+            <label for="f-hrv_ms">HRV (ms)</label>
+            <input type="number" step="0.1" id="f-hrv_ms" placeholder="e.g. 55">
+          </div>
+          <div class="field">
+            <label for="f-resting_hr">Resting HR (bpm)</label>
+            <input type="number" step="1" id="f-resting_hr" placeholder="e.g. 58">
+          </div>
+          <div class="field">
             <label for="f-calories_intake">Calories eaten</label>
             <input type="number" step="1" id="f-calories_intake" placeholder="e.g. 2200">
           </div>
@@ -132,7 +148,7 @@
 
   <section class="grid-3" id="charts-sleep">
     <div class="card chart-card">
-      <h3>Duration (hrs)</h3>
+      <h3>Sleep vs. time in bed (hrs)</h3>
       <div class="chart-wrap"><canvas id="chart-sleep-hours"></canvas></div>
     </div>
     <div class="card chart-card">
@@ -142,6 +158,18 @@
     <div class="card chart-card">
       <h3>Deep sleep (min)</h3>
       <div class="chart-wrap"><canvas id="chart-deep-sleep"></canvas></div>
+    </div>
+    <div class="card chart-card">
+      <h3>Sleep efficiency (%)</h3>
+      <div class="chart-wrap"><canvas id="chart-sleep-efficiency"></canvas></div>
+    </div>
+    <div class="card chart-card">
+      <h3>Heart rate variability (ms)</h3>
+      <div class="chart-wrap"><canvas id="chart-hrv"></canvas></div>
+    </div>
+    <div class="card chart-card">
+      <h3>Resting heart rate (bpm)</h3>
+      <div class="chart-wrap"><canvas id="chart-resting-hr"></canvas></div>
     </div>
   </section>
 
@@ -159,6 +187,10 @@
             <th>Sleep</th>
             <th>Score</th>
             <th>Deep sleep</th>
+            <th>In bed</th>
+            <th>Efficiency</th>
+            <th>HRV</th>
+            <th>Resting HR</th>
             <th>Protein</th>
             <th>Fat</th>
             <th>Carbs</th>
